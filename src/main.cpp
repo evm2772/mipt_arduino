@@ -3,7 +3,7 @@
 #define PIN_BTN A1
 #define Tm 10
 
-static int currentValue;
+static int currentValue, prevValue;
 static int led_read;
 
 void setup() {
@@ -13,21 +13,25 @@ void setup() {
     pinMode(PIN_BTN, INPUT);
 }
 
+
 void loop() {
-    /*
-     *  bounce
-     */
     currentValue = digitalRead(PIN_BTN);
-    Serial.println(currentValue);
-    if (currentValue == 1)
+    if (currentValue != prevValue)
+        //  Value changed
     {
-        led_read =  digitalRead(PIN_LED);
-        if (led_read == 0) {
-            digitalWrite(PIN_LED, HIGH);
-        }
-        else {
-            digitalWrite(PIN_LED, LOW);
+        delay(Tm);
+        // No  bounce. Can read
+        currentValue = digitalRead(PIN_BTN);
+        if (currentValue == 1) {
+            led_read =  digitalRead(PIN_LED);
+            if (led_read == 0) {
+                digitalWrite(PIN_LED, HIGH);
+            }
+            else {
+                digitalWrite(PIN_LED, LOW);
+            }
 
         }
+        prevValue = currentValue;
     }
 }
