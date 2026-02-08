@@ -1,28 +1,60 @@
 #include <Arduino.h>
-//Пин подключен к ST_CP(12 Синронизация ("защелкивание") выходов) входу 74HC595
-#define latchPin 8
-//Пин подключен к DS(14 дата) входу 74HC595
-#define dataPin 11
-//Пин подключен к SH_CP(11 Вход для тактовых импульсов) входу 74HC595
-#define clockPin 12
+#include "DHT.h"
+#include <TFT.h>  // Arduino LCD library
+#include <SPI.h>
 
-uint8_t snake = 0b00000111;
-byte shift = 0;
+#define DHTPIN 2     // Digital pin connected to the DHT sensor
+
+// Uncomment whatever type you're using!
+#define DHTTYPE DHT11   // DHT 11
+
+// pin definitions for the Uno
+#define cs   10
+#define dc   9
+#define rst  8
+
+
+// create an instance of the library
+TFT TFTscreen = TFT(cs, dc, rst);
+DHT dht(DHTPIN, DHTTYPE);
+
+// char array to print to the screen
+char sensorPrintout[4];
+
 void setup() {
-    pinMode(latchPin, OUTPUT);
-    pinMode(clockPin, OUTPUT);
-    pinMode(dataPin, OUTPUT);
-}
-uint8_t rotate_left(const uint8_t n, const uint8_t bits)
-{
-    return (n << bits) | (n >> (8 - bits));
+    dht.begin();
+    // Put this line at the beginning of every sketch that uses the GLCD:
+    TFTscreen.begin();
+
+    // clear the screen with a black background
+    TFTscreen.background(0, 0, 0);
+
+    // write the static text to the screen
+    // set the font color to white
+    TFTscreen.stroke(255, 255, 255);
+    // set the font size
+    TFTscreen.setTextSize(2);
+    // write the text to the top left corner of the screen
+    TFTscreen.text("Temperature C :\n ", 0, 0);
+    // set the font size very large for the loop
+    TFTscreen.setTextSize(5);
 }
 
 void loop() {
-    digitalWrite(latchPin, LOW);
-    shiftOut(dataPin, clockPin, MSBFIRST, snake);
-    digitalWrite(latchPin, HIGH);
-    // пауза перед следующей итерацией
-    delay(40);
-    snake = rotate_left(snake, 1);
+    float t = dht.readTemperature();
+    // Read the value of the sensor on A0
+    String sensorVal = String(int(t));
+
+    // convert the reading to a char array
+    sensorVal.toCharArray(sensorPrintout, 4);
+
+    // set the font color
+    TFTscreen.stroke(0, 255, 0);
+    // print the sensor value
+    TFTscreen.text(sensorPrintout, 0, 20);
+    // wait for a moment
+    delay(5000);
+    // erase the text you just wrote
+    TFTscreen.stroke(0, 0, 0);
+    TFTscreen.text(sensorPrintout, 0, 20);
 }
